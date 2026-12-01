@@ -124,4 +124,57 @@ void main() {
     expect(generated.length, 1500);
     expect(generated.first.assetTag, 'MED-0100');
   });
+
+  testWidgets('Mobile viewport renders cleanly and opens drawer', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const ProviderScope(child: AssetStressTestApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clinical Engineering & Asset Command'), findsOneWidget);
+
+    // Open mobile navigation drawer
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('LIFECYCLE MODULES'), findsOneWidget);
+  });
+
+  testWidgets('Guided scenario launches Defibrillator check & conditional question', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const ProviderScope(child: AssetStressTestApp()));
+    await tester.pumpAndSettle();
+
+    // Launch Scenario 2 from Dashboard
+    await tester.tap(find.text('Failed Check → Auto Work Order'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dynamic Safety & PM Inspections'), findsOneWidget);
+    expect(find.textContaining('Scenario 2 Active'), findsOneWidget);
+
+    // Conditional question d4 is initially hidden until d2 fails
+    expect(
+      find.textContaining('Crash cart tagged OUT OF SERVICE'),
+      findsNothing,
+    );
+
+    // Fail the second Pass/Fail question (d2)
+    final failChips = find.widgetWithText(ChoiceChip, 'Fail');
+    await tester.tap(failChips.at(1));
+    await tester.pumpAndSettle();
+
+    // Conditional follow-up d4 now appears
+    expect(
+      find.textContaining('Crash cart tagged OUT OF SERVICE'),
+      findsOneWidget,
+    );
+  });
 }
